@@ -1,0 +1,9 @@
+node_modules
+dist
+.data
+*.log
+tests
+check*.ts
+check*.cjs
+Dockerfile
+.dockerignore

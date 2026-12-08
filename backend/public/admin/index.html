@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CHALLENGE ME — Owner Console</title>
+<link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body>
+<div id="login" class="login-panel">
+  <div class="brand">CHALLENGE <span>ME</span></div>
+  <p class="muted">Owner console — ELVIK</p>
+  <form id="loginForm">
+    <input id="loginEmail" type="email" placeholder="Admin email" required autocomplete="username" />
+    <input id="loginPassword" type="password" placeholder="Password" required autocomplete="current-password" />
+    <button type="submit">Sign in</button>
+  </form>
+  <p id="loginError" class="error"></p>
+</div>
+<div id="console" class="hidden">
+  <header>
+    <div class="brand">CHALLENGE <span>ME</span> <small>OWNER CONSOLE</small></div>
+    <div class="header-actions"><span id="adminName"></span><button id="logoutBtn" class="ghost">Sign out</button></div>
+  </header>
+  <nav id="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="categories">Categories</button>
+    <button data-tab="challenges">Challenges</button>
+    <button data-tab="generation">Generation</button>
+    <button data-tab="competitions">Competitions</button>
+    <button data-tab="submissions">Submissions</button>
+    <button data-tab="rewards">Rewards</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="reports">Reports</button>
+    <button data-tab="audit">Audit</button>
+  </nav>
+  <main>
+    <section id="tab-overview" class="tab active"><h2>Platform overview</h2><div id="analytics" class="cards"></div><h3>API status</h3><pre id="status"></pre></section>
+    <section id="tab-categories" class="tab"><h2>Categories</h2><form id="categoryForm" class="grid">
+      <input name="id" placeholder="slug id (e.g. music)" required /><input name="name" placeholder="Name" required />
+      <input name="nameFr" placeholder="French name" /><input name="nameAr" placeholder="Arabic name" dir="rtl" />
+      <input name="description" placeholder="Description" /><input name="icon" placeholder="Icon" />
+      <input name="sortOrder" type="number" value="0" /><label><input name="active" type="checkbox" checked /> Active</label>
+      <button type="submit">Save category</button>
+    </form><pre id="categoryResult"></pre><h3>Current categories</h3><pre id="categoryList"></pre></section>
+    <section id="tab-challenges" class="tab"><h2>Challenge management</h2>
+      <form id="challengeForm" class="grid">
+        <input name="title" placeholder="Title" required /><input name="conceptKey" placeholder="Concept key (unique)" required />
+        <input name="categoryId" placeholder="Category id" required /><input name="subcategoryId" placeholder="Subcategory id" />
+        <textarea name="description" placeholder="Description (min 20 chars)" required></textarea>
+        <textarea name="instructions" placeholder="Instructions (min 40 chars)" required></textarea>
+        <textarea name="objective" placeholder="Objective" required></textarea>
+        <input name="evaluationCriteria" placeholder="Criteria, comma separated" required />
+        <input name="difficulty" type="number" min="1" max="5" value="2" />
+        <select name="submissionType"><option value="text">text</option><option value="image">image</option><option value="video">video</option><option value="quiz">quiz</option><option value="structured">structured</option><option value="file">file</option></select>
+        <button type="submit">Create challenge</button>
+      </form><pre id="challengeResult"></pre>
+      <div class="row"><button id="listChallenges">Refresh list</button><button id="listArchived">Archived only</button></div><pre id="challengeList"></pre>
+      <p class="muted">Archive a challenge by id (historical records are preserved):</p><input id="archiveId" placeholder="challenge uuid" /><button id="archiveBtn">Archive</button>
+    </section>
+    <section id="tab-generation" class="tab"><h2>Controlled challenge generation</h2>
+      <p class="muted">Generated candidates are validated, checked for duplicates and placed in review. Nothing is published automatically.</p>
+      <input id="genCategory" placeholder="Category id" value="creativity" /><input id="genDifficulty" type="number" min="1" max="5" value="3" placeholder="Difficulty" />
+      <button id="generateBtn">Generate candidates</button><pre id="generateResult"></pre>
+      <h3>Review queue</h3><button id="refreshReview">Refresh</button><pre id="reviewList"></pre>
+      <p class="muted">Publish a reviewed challenge by id:</p><input id="publishId" placeholder="challenge uuid" /><button id="publishBtn">Publish</button>
+    </section>
+    <section id="tab-competitions" class="tab"><h2>Competitions</h2>
+      <form id="competitionForm" class="grid">
+        <select name="kind"><option>weekly</option><option>monthly</option><option>daily</option><option>event</option></select>
+        <input name="title" placeholder="Title" required /><input name="description" placeholder="Description" />
+        <input name="startsAt" type="datetime-local" required /><input name="endsAt" type="datetime-local" required />
+        <input name="challengeIds" placeholder="Challenge ids, comma separated (optional)" />
+        <button type="submit">Create competition</button>
+      </form><pre id="competitionResult"></pre>
+      <div class="row"><button id="refreshCompetitions">Refresh</button></div><pre id="competitionList"></pre>
+      <p class="muted">Finalize by id (results are frozen permanently):</p><input id="finalizeId" placeholder="competition uuid" /><button id="finalizeBtn">Finalize</button><pre id="finalizeResult"></pre>
+    </section>
+    <section id="tab-submissions" class="tab"><h2>Submission review</h2>
+      <div class="row"><button id="refreshSubmissions">Refresh pending</button></div><pre id="submissionList"></pre>
+      <input id="evaluateId" placeholder="submission uuid" /><input id="evaluateScore" type="number" min="0" max="1" step="0.05" value="0.8" placeholder="Score 0-1" /><input id="evaluateNote" placeholder="Note" />
+      <button id="evaluateBtn">Evaluate &amp; award points</button><pre id="evaluateResult"></pre>
+    </section>
+    <section id="tab-rewards" class="tab"><h2>Prize administration</h2>
+      <form id="rewardForm" class="grid">
+        <input name="competitionId" placeholder="Competition uuid" required /><input name="title" placeholder="Prize title" required />
+        <input name="totalBudgetMinor" type="number" min="1" placeholder="Total budget (minor units)" required />
+        <input name="currency" value="MAD" /><input name="allocations" placeholder="e.g. 1:5000,2:3000,3:2000" required />
+        <input name="rules" placeholder="Prize rules" /><button type="submit">Create prize competition</button>
+      </form><pre id="rewardResult"></pre>
+      <div class="row"><button id="refreshRewards">Refresh</button></div><pre id="rewardList"></pre>
+      <p class="muted">Publish: <input id="rewardActionId" placeholder="reward uuid" /><button id="publishReward">Publish</button><button id="approveReward">Approve winners</button></p>
+      <p class="muted">Record a real payment reference, then explicitly mark as paid: <input id="awardId" placeholder="award uuid" /><input id="paymentRef" placeholder="payment reference" /><button id="recordPayment">Record payment</button><button id="markPaid">Mark paid</button></p>
+      <pre id="rewardActionResult"></pre>
+    </section>
+    <section id="tab-users" class="tab"><h2>User management</h2><input id="userQuery" placeholder="Search username or email" /><button id="searchUsers">Search</button><pre id="userList"></pre>
+      <p class="muted"><input id="userId" placeholder="user uuid" /><input id="userReason" placeholder="reason" /><button id="suspendUser">Suspend</button><button id="restoreUser">Restore</button></p><pre id="userResult"></pre></section>
+    <section id="tab-reports" class="tab"><h2>Reports &amp; moderation</h2><button id="refreshReports">Refresh</button><pre id="reportList"></pre>
+      <p class="muted"><input id="reportId" placeholder="report uuid" /><input id="reportNote" placeholder="note" /><select id="reportAction"><option>resolved</option><option>dismissed</option><option>reviewing</option></select><button id="resolveReport">Apply</button></p><pre id="reportResult"></pre></section>
+    <section id="tab-audit" class="tab"><h2>Administrative audit log</h2><button id="refreshAudit">Refresh</button><pre id="auditList"></pre></section>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="/admin/app.js"></script>
+</body>
+</html>

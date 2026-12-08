@@ -1,0 +1,38 @@
+{
+  "name": "challenge-me-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CHALLENGE ME - server-authoritative social competition platform",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.json",
+    "seed": "tsx src/cli/seed.ts",
+    "migrate": "tsx src/cli/migrate.ts",
+    "admin:create": "tsx src/cli/create-admin.ts",
+    "test": "node --import tsx --test --test-concurrency=1 --test-timeout=90000 tests/*.test.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.11",
+    "@fastify/cors": "^10.0.2",
+    "@fastify/multipart": "^9.0.3",
+    "@fastify/rate-limit": "^10.3.0",
+    "@fastify/swagger": "^9.4.0",
+    "@fastify/swagger-ui": "^5.2.0",
+    "fastify": "^5.3.2",
+    "jose": "^6.0.8",
+    "pg": "^8.16.0",
+    "zod": "^3.25.28",
+    "zod-to-json-schema": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/pg": "^8.15.4",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

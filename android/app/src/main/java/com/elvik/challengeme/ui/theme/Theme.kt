@@ -6,52 +6,64 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 
-val Gold = Color(0xFFD4AF37)
-val GoldLight = Color(0xFFF0D779)
-val BackgroundDark = Color(0xFF0B0B0B)
-val SurfaceDark = Color(0xFF171717)
-val SurfaceElevated = Color(0xFF232323)
-val TextDark = Color(0xFFFFFFFF)
-val MutedDark = Color(0xFFA8A8A8)
+// CHALLENGE ME design system: Midnight Navy surfaces, Electric Purple primary,
+// Neon Cyan secondary, Premium Gold reserved for rewards and achievements.
+val AccentPurple = Color(0xFF7657FF)
+val AccentCyan = Color(0xFF27D7D0)
+val Gold = Color(0xFFF5C451)
+val GoldLight = Color(0xFFFFD98A)
+val BackgroundDark = Color(0xFF0B1020)
+val SurfaceDark = Color(0xFF172238)
+val SurfaceElevated = Color(0xFF1D2B45)
+val TextDark = Color(0xFFF5F7FF)
+val MutedDark = Color(0xFFA8B2C7)
 
 val DarkColors = darkColorScheme(
-    primary = Gold,
-    onPrimary = Color(0xFF0B0B0B),
-    primaryContainer = Color(0xFF3D3212),
-    onPrimaryContainer = GoldLight,
-    secondary = GoldLight,
-    onSecondary = BackgroundDark,
+    primary = AccentPurple,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF2A2350),
+    onPrimaryContainer = Color(0xFFDCD4FF),
+    secondary = AccentCyan,
+    onSecondary = Color(0xFF04201F),
+    secondaryContainer = Color(0xFF0F3B3A),
+    onSecondaryContainer = Color(0xFFBDF5F1),
+    tertiary = Gold,
+    onTertiary = Color(0xFF241B04),
     background = BackgroundDark,
     onBackground = TextDark,
     surface = SurfaceDark,
     onSurface = TextDark,
     surfaceVariant = SurfaceElevated,
     onSurfaceVariant = MutedDark,
-    error = Color(0xFFEF5350),
-    onError = Color.White,
-    outline = Color(0xFF3A3A3A)
+    error = Color(0xFFFF6B6B),
+    onError = Color(0xFF2A0505),
+    outline = Color(0xFF2F3E5C)
 )
 
 val LightColors = lightColorScheme(
-    primary = Color(0xFF8A6D00),
+    primary = AccentPurple,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFE8A8),
-    onPrimaryContainer = Color(0xFF3D3212),
-    background = Color(0xFFFAF9F6),
-    onBackground = Color(0xFF151515),
+    primaryContainer = Color(0xFFE7E1FF),
+    onPrimaryContainer = Color(0xFF1D1740),
+    secondary = Color(0xFF008C8E),
+    onSecondary = Color.White,
+    tertiary = Color(0xFF8A6A00),
+    background = Color(0xFFF7F8FC),
+    onBackground = Color(0xFF101426),
     surface = Color.White,
-    onSurface = Color(0xFF151515),
-    surfaceVariant = Color(0xFFF0EEE9),
-    onSurfaceVariant = Color(0xFF5C5C5C),
+    onSurface = Color(0xFF101426),
+    surfaceVariant = Color(0xFFEDF0F7),
+    onSurfaceVariant = Color(0xFF4C5670),
     error = Color(0xFFB3261E)
 )
 
 @Composable
 fun ChallengeMeTheme(themeMode: Int = 0, content: @Composable () -> Unit) {
+    // The premium competition identity is dark by default; users can still pick light.
     val dark = when (themeMode) {
         1 -> true
         2 -> false
-        else -> isSystemInDarkTheme()
+        else -> true
     }
     MaterialTheme(
         colorScheme = if (dark) DarkColors else LightColors,

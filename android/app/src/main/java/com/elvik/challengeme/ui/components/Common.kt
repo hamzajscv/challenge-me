@@ -188,7 +188,11 @@ fun GoldButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modif
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF0B0B0B)),
+        // Primary actions use the Electric Purple brand accent; gold is reserved for rewards.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ),
         shape = RoundedCornerShape(14.dp)
     ) { Text(text, fontWeight = FontWeight.Bold) }
 }

@@ -1,5 +1,6 @@
 package com.elvik.challengeme
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,6 +26,11 @@ import com.elvik.challengeme.ui.theme.ChallengeMeTheme
 import com.elvik.challengeme.ui.theme.Gold
 
 class MainActivity : ComponentActivity() {
+    // Applies the in-app language (Arabic by default) before any resource is resolved.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.elvik.challengeme.core.locale.LocaleManager.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

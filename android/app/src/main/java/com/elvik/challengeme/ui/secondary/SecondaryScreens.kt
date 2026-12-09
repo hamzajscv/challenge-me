@@ -1,5 +1,6 @@
 package com.elvik.challengeme.ui.secondary
 
+import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.elvik.challengeme.BuildConfig
 import com.elvik.challengeme.R
+import com.elvik.challengeme.core.locale.LocaleManager
 import com.elvik.challengeme.di.AppContainer
 import com.elvik.challengeme.ui.components.*
 import com.elvik.challengeme.ui.profile.ProfileViewModel
@@ -129,13 +131,43 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
             Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
-            Text("English / Français / العربية — change the system language in Android settings.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LanguageSelector()
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
             Button(onClick = {
                 val url = BuildConfig.API_BASE_URL.removeSuffix("api/v1") + "admin"
                 context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
             }) { Text(stringResource(R.string.admin_console)) }
             BrandFooter()
+        }
+    }
+}
+
+/** Language names are shown natively (a common convention for language pickers). */
+@Composable
+fun LanguageSelector() {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf(LocaleManager.current(context)) }
+    val options = listOf(
+        LocaleManager.ARABIC to "العربية",
+        LocaleManager.ENGLISH to "English",
+        LocaleManager.FRENCH to "Français"
+    )
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (tag, label) ->
+            FilterChip(
+                selected = selected == tag,
+                onClick = {
+                    if (selected != tag) {
+                        selected = tag
+                        LocaleManager.set(context, tag)
+                        (context as? Activity)?.recreate()
+                    }
+                },
+                label = { Text(label) }
+            )
         }
     }
 }

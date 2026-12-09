@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#0B0B0B</color>
-    <color name="surface">#171717</color>
-    <color name="gold">#D4AF37</color>
+    <color name="background">#0B1020</color>
+    <color name="surface">#172238</color>
+    <color name="gold">#F5C451</color>
     <color name="white">#FFFFFF</color>
-    <color name="ic_launcher_background">#0B0B0B</color>
+    <color name="ic_launcher_background">#0B1020</color>
 </resources>

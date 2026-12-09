@@ -397,3 +397,7 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_analytics_event_time ON analytics_events(event, created_at DESC);
+
+-- Challenge visual content. Idempotent so migrations can be replayed safely.
+ALTER TABLE challenges ADD COLUMN IF NOT EXISTS cover_image_url text;
+ALTER TABLE challenges ADD COLUMN IF NOT EXISTS reference_images jsonb NOT NULL DEFAULT '[]'::jsonb;

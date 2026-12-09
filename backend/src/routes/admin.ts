@@ -20,6 +20,8 @@ const ChallengeSchema = z.object({
   scoringRules: z.record(z.unknown()).optional(),
   evaluationCriteria: z.array(z.string()).min(2),
   tags: z.array(z.string()).optional(),
+  coverImageUrl: z.string().url().max(1000).nullable().optional(),
+  referenceImages: z.array(z.string().url()).max(8).optional(),
   conceptKey: z.string().min(3),
   language: z.string().optional(),
   source: z.enum(['curated', 'generated', 'admin']).optional(),

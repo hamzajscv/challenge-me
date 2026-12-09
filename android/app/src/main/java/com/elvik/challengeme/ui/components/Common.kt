@@ -7,17 +7,24 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
 import com.elvik.challengeme.R
 import com.elvik.challengeme.domain.model.Challenge
 import com.elvik.challengeme.ui.theme.Gold
@@ -68,14 +75,14 @@ fun ChallengeCard(challenge: Challenge, onClick: () -> Unit, modifier: Modifier 
         shape = RoundedCornerShape(18.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Box(
-            Modifier.fillMaxWidth()
-                .height(4.dp)
-                .background(Brush.horizontalGradient(listOf(Gold, Color.Transparent)))
+        ChallengeCover(
+            challenge = challenge,
+            modifier = Modifier.fillMaxWidth().height(120.dp),
+            shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
         )
         Column(Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text(challenge.categoryId.replace('-', ' '), color = Gold, style = MaterialTheme.typography.labelMedium)
+                Text(categoryLabel(challenge.categoryId), color = Gold, style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(R.string.points_available, challenge.basePoints), color = Gold, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
@@ -89,6 +96,82 @@ fun ChallengeCard(challenge: Challenge, onClick: () -> Unit, modifier: Modifier 
                 if (challenge.expiresAt != null) Chip(stringResource(R.string.deadline))
             }
         }
+    }
+}
+
+/**
+ * Challenge artwork: the remote cover when available, otherwise a category-themed
+ * gradient placeholder. Keeps the same footprint while an image loads or fails.
+ */
+@Composable
+fun ChallengeCover(challenge: Challenge, modifier: Modifier = Modifier, shape: Shape = RectangleShape) {
+    val cover = challenge.coverImageUrl
+    if (cover.isNullOrBlank()) {
+        Box(modifier.clip(shape)) { CategoryCoverFallback(challenge.categoryId) }
+    } else {
+        SubcomposeAsyncImage(
+            model = cover,
+            contentDescription = challenge.title,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.clip(shape),
+            loading = { CategoryCoverFallback(challenge.categoryId) },
+            error = { CategoryCoverFallback(challenge.categoryId) }
+        )
+    }
+}
+
+@Composable
+private fun CategoryCoverFallback(categoryId: String) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().background(Brush.linearGradient(listOf(colors.primaryContainer, colors.background))),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = categoryIcon(categoryId),
+            contentDescription = null,
+            tint = colors.onPrimaryContainer.copy(alpha = 0.9f),
+            modifier = Modifier.size(54.dp)
+        )
+        Text(
+            categoryLabel(categoryId),
+            color = colors.onPrimaryContainer,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+        )
+    }
+}
+
+/** Human-readable category name from the API slug (e.g. "general-knowledge" -> "General Knowledge"). */
+fun categoryLabel(categoryId: String): String =
+    categoryId.replace('-', ' ').replace('_', ' ').trim()
+        .split(' ').filter { it.isNotBlank() }
+        .joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
+
+/** Best-effort category glyph for the placeholder cover. */
+private fun categoryIcon(categoryId: String): ImageVector {
+    val id = categoryId.lowercase()
+    return when {
+        id.contains("knowledge") || id.contains("quiz") || id.contains("trivia") || id.contains("educ") -> Icons.Filled.Lightbulb
+        id.contains("creativ") || id.contains("art") || id.contains("design") -> Icons.Filled.Palette
+        id.contains("tech") || id.contains("code") || id.contains("dev") || id.contains("program") -> Icons.Filled.Code
+        id.contains("sport") || id.contains("fit") || id.contains("health") -> Icons.Filled.FitnessCenter
+        id.contains("business") || id.contains("finance") || id.contains("market") -> Icons.Filled.BusinessCenter
+        id.contains("lang") || id.contains("word") -> Icons.Filled.Translate
+        id.contains("math") || id.contains("logic") || id.contains("puzzle") -> Icons.Filled.Calculate
+        id.contains("science") || id.contains("nature") -> Icons.Filled.Science
+        id.contains("histor") || id.contains("culture") -> Icons.Filled.HistoryEdu
+        id.contains("music") || id.contains("sound") -> Icons.Filled.MusicNote
+        id.contains("food") || id.contains("cook") -> Icons.Filled.Restaurant
+        id.contains("game") || id.contains("gaming") -> Icons.Filled.SportsEsports
+        id.contains("photo") || id.contains("camera") -> Icons.Filled.PhotoCamera
+        id.contains("movie") || id.contains("film") -> Icons.Filled.Movie
+        id.contains("psych") || id.contains("mind") -> Icons.Filled.Psychology
+        id.contains("social") || id.contains("world") -> Icons.Filled.Public
+        id.contains("book") || id.contains("writ") -> Icons.AutoMirrored.Filled.MenuBook
+        else -> Icons.Filled.Extension
     }
 }
 

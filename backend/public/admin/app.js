@@ -65,6 +65,10 @@ $('challengeForm').addEventListener('submit', async (e) => {
     const v = formValues(e.target);
     v.difficulty = Number(v.difficulty); v.evaluationCriteria = v.evaluationCriteria.split(',').map((s) => s.trim()).filter(Boolean);
     if (!v.subcategoryId) v.subcategoryId = null;
+    v.referenceImages = v.referenceImages ? v.referenceImages.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    if (!v.coverImageUrl) delete v.coverImageUrl;
+    if (v.submissionFormat) v.submissionSpec = { format: v.submissionFormat.trim() };
+    delete v.submissionFormat;
     show('challengeResult', await api('POST', '/admin/challenges', v)); toast('Challenge created'); loadChallenges();
   } catch (err) { show('challengeResult', { error: err.message }); }
 });

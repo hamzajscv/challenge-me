@@ -121,4 +121,5 @@
     <string name="legal_text">CHALLENGE ME est un produit de ELVIK. Les points n\'ont aucune valeur monétaire. Les prix sont attribués manuellement par le propriétaire de la plateforme. Vos données de compte sont traitées uniquement pour faire fonctionner la plateforme. Contactez le support pour toute demande de données.</string>
     <string name="help_text">Besoin d\'aide ? Décrivez votre problème et envoyez un signalement depuis n\'importe quel écran de défi ou de profil. Indiquez votre nom d\'utilisateur. Un administrateur l\'examinera dans la console du propriétaire.</string>
     <string name="server_time_notice">Les fenêtres de compétition utilisent l\'heure du serveur, pas l\'horloge de votre appareil.</string>
+    <string name="reference_images">Images de référence</string>
 </resources>

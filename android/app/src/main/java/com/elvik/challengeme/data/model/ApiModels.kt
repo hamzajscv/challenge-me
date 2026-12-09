@@ -102,7 +102,9 @@ data class ChallengeDto(
     val version: Int = 1,
     val expiresAt: String? = null,
     val status: String = "new",
-    val questions: List<QuizQuestionDto>? = null
+    val questions: List<QuizQuestionDto>? = null,
+    val coverImageUrl: String? = null,
+    val referenceImages: List<String> = emptyList()
 )
 
 @Serializable

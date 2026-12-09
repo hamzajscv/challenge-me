@@ -20,6 +20,8 @@ export interface ChallengeInput {
   scoringRules?: Record<string, unknown>;
   evaluationCriteria?: string[];
   tags?: string[];
+  coverImageUrl?: string;
+  referenceImages?: string[];
   conceptKey: string;
   language?: string;
   source?: 'curated' | 'generated' | 'admin';
@@ -37,6 +39,15 @@ export interface GenerationProvider {
 
 export const DIFFICULTY_MULTIPLIER: Record<number, number> = { 1: 1, 2: 1.25, 3: 1.6, 4: 2.1, 5: 2.8 };
 
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function validateChallengeQuality(input: ChallengeInput): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   if (!input.title || input.title.trim().length < 6) errors.push('Title is too short');
@@ -44,6 +55,16 @@ export function validateChallengeQuality(input: ChallengeInput): { valid: boolea
   if (!input.instructions || input.instructions.trim().length < 40) errors.push('Instructions must be at least 40 characters');
   if (!input.objective || input.objective.trim().length < 8) errors.push('Objective is missing');
   if (!input.conceptKey || input.conceptKey.trim().length < 3) errors.push('Concept key is missing');
+  if (input.coverImageUrl != null) {
+    if (input.coverImageUrl.length > 1000) errors.push('Cover image URL is too long');
+    else if (!isHttpUrl(input.coverImageUrl)) errors.push('Cover image must be a valid URL');
+  }
+  if (input.referenceImages !== undefined) {
+    if (input.referenceImages.length > 8) errors.push('At most 8 reference images are allowed');
+    if (input.referenceImages.some((url) => typeof url !== 'string' || url.length > 1000 || !isHttpUrl(url))) {
+      errors.push('Reference images must be valid URLs (max 1000 characters each)');
+    }
+  }
   if (!Number.isInteger(input.difficulty) || input.difficulty < 1 || input.difficulty > 5) errors.push('Difficulty must be 1-5');
   if (!(input.evaluationCriteria?.length >= 2)) errors.push('At least two evaluation criteria are required');
   if (input.submissionType === 'quiz') {
@@ -122,9 +143,10 @@ export function createChallengeEngine(db: Db) {
         `INSERT INTO challenges(
           category_id, subcategory_id, template_id, title, title_normalized, description, instructions, objective, scenario,
           constraints, difficulty, base_points, submission_type, submission_spec, scoring_rules, evaluation_criteria, tags,
+          cover_image_url, reference_images,
           semantic_fingerprint, concept_key, fingerprint_data, language, translation_group, source, version, status,
           visible_from, expires_at, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
          RETURNING id`,
         [
           input.categoryId, input.subcategoryId ?? null, input.templateId ?? null, input.title.trim(),
@@ -132,6 +154,7 @@ export function createChallengeEngine(db: Db) {
           input.scenario ?? '', JSON.stringify(input.constraints ?? []), input.difficulty, basePoints, input.submissionType,
           JSON.stringify(input.submissionSpec ?? {}), JSON.stringify(input.scoringRules ?? {}),
           JSON.stringify(input.evaluationCriteria ?? []), JSON.stringify(input.tags ?? []),
+          input.coverImageUrl ?? null, JSON.stringify(input.referenceImages ?? []),
           dup.fp, dup.conceptKey, JSON.stringify({ tokens }), input.language ?? 'en', null,
           input.source ?? 'curated', version, input.status ?? 'published', input.visibleFrom ?? new Date(),
           input.expiresAt ?? null, input.createdBy ?? null,
@@ -170,6 +193,8 @@ export function createChallengeEngine(db: Db) {
       submissionSpec: row.submission_spec ?? {},
       evaluationCriteria: row.evaluation_criteria ?? [],
       tags: row.tags ?? [],
+      coverImageUrl: row.cover_image_url ?? null,
+      referenceImages: row.reference_images ?? [],
       language: row.language,
       version: row.version,
       expiresAt: row.expires_at instanceof Date ? row.expires_at.toISOString() : row.expires_at,

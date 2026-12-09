@@ -14,7 +14,9 @@ data class Challenge(
     val tags: List<String>,
     val expiresAt: String?,
     val status: String,
-    val questions: List<QuizQuestion> = emptyList()
+    val questions: List<QuizQuestion> = emptyList(),
+    val coverImageUrl: String? = null,
+    val referenceImages: List<String> = emptyList()
 )
 
 data class QuizQuestion(val id: String, val prompt: String, val options: List<String>)

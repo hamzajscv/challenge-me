@@ -8,7 +8,8 @@ fun ChallengeDto.toDomain() = Challenge(
     instructions = instructions, objective = objective, difficulty = difficulty,
     basePoints = basePoints, submissionType = submissionType,
     evaluationCriteria = evaluationCriteria, tags = tags, expiresAt = expiresAt, status = status,
-    questions = questions?.map { QuizQuestion(it.id, it.prompt, it.options) } ?: emptyList()
+    questions = questions?.map { QuizQuestion(it.id, it.prompt, it.options) } ?: emptyList(),
+    coverImageUrl = coverImageUrl, referenceImages = referenceImages
 )
 
 fun CategoryDto.toDomain() = Category(id, name, description, icon, challengeCount)

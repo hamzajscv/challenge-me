@@ -81,6 +81,99 @@ test('creative submissions stay pending until an administrator evaluates them', 
   } finally { await h.close(); }
 });
 
+test('external_link submission format requires an https link', async () => {
+  const h = await makeHarness();
+  try {
+    const u = await registerUser(h, 'henry');
+    const created = await h.services.challenges.addChallenge({
+      categoryId: 'creativity', subcategoryId: 'poster-creation',
+      title: 'Share a reference link for your poster',
+      description: 'Submit a public reference link that supports the poster concept you designed.',
+      objective: 'Provide a verifiable external reference',
+      instructions: 'Paste a single https:// link to a public reference. Insecure http links and empty values are rejected.',
+      difficulty: 2, submissionType: 'text', evaluationCriteria: ['Relevance', 'Validity'],
+      conceptKey: 'test:external-link:poster', source: 'curated',
+      submissionSpec: { format: 'external_link' },
+    });
+    const submit = (link: string) => h.app.inject({
+      method: 'POST', url: `/api/v1/challenges/${created.id}/submit`, headers: bearer(u.session.accessToken),
+      payload: { kind: 'text', content: { link } },
+    });
+
+    const insecure = await submit('http://example.com/reference');
+    assert.equal(insecure.statusCode, 400, insecure.body);
+    const empty = await submit('');
+    assert.equal(empty.statusCode, 400, empty.body);
+    const valid = await submit('https://example.com/reference');
+    assert.equal(valid.statusCode, 200, valid.body);
+    assert.equal(valid.json().data.status, 'pending');
+  } finally { await h.close(); }
+});
+
+test('multiple_images submission format requires between 2 and 8 media files', async () => {
+  const h = await makeHarness();
+  try {
+    const u = await registerUser(h, 'ivy');
+    const created = await h.services.challenges.addChallenge({
+      categoryId: 'creativity', subcategoryId: 'poster-creation',
+      title: 'Submit a series of images for your poster',
+      description: 'Upload a small series of images that together document the poster design process.',
+      objective: 'Document the process with multiple images',
+      instructions: 'Upload between two and eight images. A single image is rejected and so are more than eight.',
+      difficulty: 2, submissionType: 'file', evaluationCriteria: ['Completeness', 'Quality'],
+      conceptKey: 'test:multiple-images:poster', source: 'curated',
+      submissionSpec: { format: 'multiple_images' },
+    });
+    const upload = () => h.services.scoring.uploadMedia(u.user.id, {
+      buffer: Buffer.from('89504e470d0a1a0a', 'hex'), mimeType: 'image/png', filename: 'image.png',
+    }, 10_000_000);
+    const first = await upload();
+    const submit = (mediaIds: string[]) => h.app.inject({
+      method: 'POST', url: `/api/v1/challenges/${created.id}/submit`, headers: bearer(u.session.accessToken),
+      payload: { kind: 'file', content: { note: 'Process images' }, mediaIds },
+    });
+
+    const tooFew = await submit([first.id]);
+    assert.equal(tooFew.statusCode, 400, tooFew.body);
+
+    const second = await upload();
+    const valid = await submit([first.id, second.id]);
+    assert.equal(valid.statusCode, 200, valid.body);
+    assert.equal(valid.json().data.status, 'pending');
+  } finally { await h.close(); }
+});
+
+test('score_evidence submission format requires media and a score note', async () => {
+  const h = await makeHarness();
+  try {
+    const u = await registerUser(h, 'jane');
+    const created = await h.services.challenges.addChallenge({
+      categoryId: 'creativity', subcategoryId: 'poster-creation',
+      title: 'Attach evidence for your poster score',
+      description: 'Provide the evidence file and a note explaining the score you claim for the poster.',
+      objective: 'Justify a claimed score with evidence',
+      instructions: 'Upload at least one evidence file and write a non-empty note explaining the score you believe is fair.',
+      difficulty: 2, submissionType: 'file', evaluationCriteria: ['Evidence', 'Justification'],
+      conceptKey: 'test:score-evidence:poster', source: 'curated',
+      submissionSpec: { format: 'score_evidence' },
+    });
+    const media = await h.services.scoring.uploadMedia(u.user.id, {
+      buffer: Buffer.from('89504e470d0a1a0a', 'hex'), mimeType: 'image/png', filename: 'evidence.png',
+    }, 10_000_000);
+    const submit = (payload: Record<string, unknown>) => h.app.inject({
+      method: 'POST', url: `/api/v1/challenges/${created.id}/submit`, headers: bearer(u.session.accessToken),
+      payload: { kind: 'file', content: {}, mediaIds: [media.id], ...payload },
+    });
+
+    const noNote = await submit({});
+    assert.equal(noNote.statusCode, 400, noNote.body);
+    const noMedia = await submit({ content: { scoreNote: 'I estimate 80% accuracy' }, mediaIds: [] });
+    assert.equal(noMedia.statusCode, 400, noMedia.body);
+    const valid = await submit({ content: { scoreNote: 'I estimate 80% accuracy' } });
+    assert.equal(valid.statusCode, 200, valid.body);
+  } finally { await h.close(); }
+});
+
 test('achievements unlock once and award points once', async () => {
   const h = await makeHarness();
   try {

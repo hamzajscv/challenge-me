@@ -50,6 +50,9 @@
         <textarea name="description" placeholder="Description (min 20 chars)" required></textarea>
         <textarea name="instructions" placeholder="Instructions (min 40 chars)" required></textarea>
         <textarea name="objective" placeholder="Objective" required></textarea>
+        <input name="coverImageUrl" placeholder="Cover image URL (https, optional)" />
+        <input name="referenceImages" placeholder="Reference image URLs, comma separated (optional)" />
+        <input name="submissionFormat" placeholder="Submission format: external_link | multiple_images | score_evidence (optional)" />
         <input name="evaluationCriteria" placeholder="Criteria, comma separated" required />
         <input name="difficulty" type="number" min="1" max="5" value="2" />
         <select name="submissionType"><option value="text">text</option><option value="image">image</option><option value="video">video</option><option value="quiz">quiz</option><option value="structured">structured</option><option value="file">file</option></select>

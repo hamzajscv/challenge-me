@@ -4,6 +4,15 @@ import { badRequest, conflict, forbidden, notFound } from '../domain/errors.js';
 import { DIFFICULTY_MULTIPLIER } from './challenges.js';
 import { config } from '../config.js';
 
+function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export interface SubmitInput {
   challengeId: string;
   competitionId?: string | null;
@@ -109,10 +118,28 @@ export function createScoringService(db: Db) {
     const ch = chRows[0];
     if (!ch || ch.status !== 'published') throw notFound('Challenge is not available');
     if (ch.expires_at && new Date(ch.expires_at) <= new Date()) throw conflict('Challenge deadline has passed');
-    const accepted: string[] = ch.submission_type === 'image' || ch.submission_type === 'video'
-      ? ['file'] : [ch.submission_type];
-    if (ch.submission_type === 'quiz') accepted.push('structured');
-    if (!accepted.includes(input.kind)) throw badRequest(`Expected submission type: ${ch.submission_type}`);
+
+    // submission_spec.format can describe richer formats than submission_type alone.
+    const format = typeof ch.submission_spec?.format === 'string' ? ch.submission_spec.format : undefined;
+    if (format === 'external_link') {
+      if (input.kind !== 'text') throw badRequest('Expected submission type: text');
+      const link = typeof input.content.link === 'string' ? input.content.link.trim() : '';
+      if (!link || !isHttpsUrl(link)) throw badRequest('A valid https:// link is required');
+    } else if (format === 'multiple_images') {
+      if (input.kind !== 'file') throw badRequest('Expected submission type: file');
+      const count = input.mediaIds?.length ?? 0;
+      if (count < 2 || count > 8) throw badRequest('Between 2 and 8 images are required');
+    } else if (format === 'score_evidence') {
+      if (input.kind !== 'file') throw badRequest('Expected submission type: file');
+      if (!input.mediaIds?.length) throw badRequest('At least one evidence file is required');
+      const note = input.content.scoreNote;
+      if (typeof note !== 'string' || !note.trim()) throw badRequest('A score note is required');
+    } else {
+      const accepted: string[] = ch.submission_type === 'image' || ch.submission_type === 'video'
+        ? ['file'] : [ch.submission_type];
+      if (ch.submission_type === 'quiz') accepted.push('structured');
+      if (!accepted.includes(input.kind)) throw badRequest(`Expected submission type: ${ch.submission_type}`);
+    }
 
     return db.transaction(async (tx) => {
       const { rows: existing } = await tx.query<any>(

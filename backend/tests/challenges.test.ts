@@ -90,6 +90,36 @@ test('archived challenges remain in history and are not discovered', async () =>
   } finally { await h.close(); }
 });
 
+test('challenge visual content is exposed in discovery and detail', async () => {
+  const h = await makeHarness();
+  try {
+    const coverImageUrl = 'https://cdn.example.com/covers/summer-fair.png';
+    const referenceImages = ['https://cdn.example.com/refs/one.png', 'https://cdn.example.com/refs/two.png'];
+    const created = await h.services.challenges.addChallenge({
+      categoryId: 'creativity', subcategoryId: 'poster-creation',
+      title: 'Cover image challenge for a summer fair',
+      description: 'A visual challenge used to verify that cover art and reference images round-trip through the API.',
+      objective: 'Verify visual content is returned',
+      instructions: 'Open the challenge and confirm the cover image and reference images are present in the payload.',
+      difficulty: 2, submissionType: 'image', evaluationCriteria: ['Clarity', 'Relevance'],
+      conceptKey: 'test:cover:summer-fair', source: 'curated',
+      coverImageUrl, referenceImages,
+    });
+    const u = await registerUser(h, 'coveruser');
+    const list = await h.app.inject({ method: 'GET', url: '/api/v1/challenges?limit=48', headers: bearer(u.session.accessToken) });
+    assert.equal(list.statusCode, 200, list.body);
+    const discovered = (list.json().data.challenges as any[]).find((c) => c.id === created.id);
+    assert.ok(discovered, 'Created challenge was not discovered');
+    assert.equal(discovered.coverImageUrl, coverImageUrl);
+    assert.deepEqual(discovered.referenceImages, referenceImages);
+
+    const detail = await h.app.inject({ method: 'GET', url: `/api/v1/challenges/${created.id}`, headers: bearer(u.session.accessToken) });
+    assert.equal(detail.statusCode, 200, detail.body);
+    assert.equal(detail.json().data.challenge.coverImageUrl, coverImageUrl);
+    assert.deepEqual(detail.json().data.challenge.referenceImages, referenceImages);
+  } finally { await h.close(); }
+});
+
 test('generated candidates are validated, deduplicated and held for review', async () => {
   const h = await makeHarness();
   try {

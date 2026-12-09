@@ -3,17 +3,23 @@ package com.elvik.challengeme.ui.challenge
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.elvik.challengeme.R
 import com.elvik.challengeme.di.AppContainer
 import com.elvik.challengeme.ui.components.*
@@ -43,8 +49,14 @@ fun ChallengeDetailScreen(container: AppContainer, challengeId: String, onBack: 
             val challenge = state.data!!
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 item {
+                    ChallengeCover(
+                        challenge = challenge,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    )
+                }
+                item {
                     Column(Modifier.padding(20.dp)) {
-                        Text(challenge.categoryId.replace('-', ' '), color = Gold, style = MaterialTheme.typography.labelMedium)
+                        Text(categoryLabel(challenge.categoryId), color = Gold, style = MaterialTheme.typography.labelMedium)
                         Text(challenge.title, style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -56,6 +68,28 @@ fun ChallengeDetailScreen(container: AppContainer, challengeId: String, onBack: 
                 }
                 item { SectionTitle(stringResource(R.string.objective)); Text(challenge.objective, Modifier.padding(horizontal = 20.dp)) }
                 item { SectionTitle(stringResource(R.string.description)); Text(challenge.description, Modifier.padding(horizontal = 20.dp)) }
+                if (challenge.referenceImages.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.reference_images)) }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            itemsIndexed(challenge.referenceImages) { _, imageUrl ->
+                                AsyncImage(
+                                    model = imageUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .width(180.dp)
+                                        .height(110.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            }
+                        }
+                    }
+                }
                 item { SectionTitle(stringResource(R.string.instructions)); Text(challenge.instructions, Modifier.padding(horizontal = 20.dp)) }
                 item {
                     SectionTitle(stringResource(R.string.evaluation_criteria))

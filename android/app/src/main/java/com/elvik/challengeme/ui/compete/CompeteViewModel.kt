@@ -14,13 +14,15 @@ data class CompeteData(
     val competitions: List<Competition> = emptyList(),
     val selected: Competition? = null,
     val challenges: List<Challenge> = emptyList(),
-    val leaderboard: LeaderboardData? = null
+    val leaderboard: LeaderboardData? = null,
+    val joined: Boolean = false
 )
 
 class CompeteViewModel(private val repository: CompetitionRepository) : ViewModel() {
     private val _state = MutableStateFlow(UiState<CompeteData>(loading = true))
     val state = _state
     val message = MutableStateFlow<String?>(null)
+    val joining = MutableStateFlow(false)
 
     fun load() {
         viewModelScope.launch {
@@ -42,7 +44,7 @@ class CompeteViewModel(private val repository: CompetitionRepository) : ViewMode
 
     fun select(competition: Competition) {
         viewModelScope.launch {
-            var data = CompeteData(competitions = _state.value.data?.competitions ?: emptyList(), selected = competition)
+            var data = CompeteData(competitions = _state.value.data?.competitions ?: emptyList(), selected = competition, joined = false)
             repository.eligibleChallenges(competition.id).onSuccess { data = data.copy(challenges = it) }
             repository.leaderboard("competition", competitionId = competition.id).onSuccess { data = data.copy(leaderboard = it) }
             _state.value = UiState.of(data)
@@ -51,10 +53,24 @@ class CompeteViewModel(private val repository: CompetitionRepository) : ViewMode
 
     fun join() {
         val id = _state.value.data?.selected?.id ?: return
+        if (joining.value) return
         viewModelScope.launch {
+            joining.value = true
+            message.value = null
             repository.join(id)
-                .onSuccess { message.value = "You are registered for this competition." }
-                .onFailure { message.value = it.message }
+                .onSuccess {
+                    // Reflect the registration immediately: the button becomes a
+                    // confirmation and the competition leaderboard is refreshed.
+                    _state.value.data?.let { _state.value = UiState.of(it.copy(joined = true)) }
+                    repository.leaderboard("competition", competitionId = id)
+                        .onSuccess { board ->
+                            _state.value.data?.let { current ->
+                                if (current.selected?.id == id) _state.value = UiState.of(current.copy(leaderboard = board))
+                            }
+                        }
+                }
+                .onFailure { message.value = it.message ?: "Could not join competition" }
+            joining.value = false
         }
     }
 }

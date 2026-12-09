@@ -21,6 +21,7 @@ fun CompeteScreen(container: AppContainer, onChallenge: (String) -> Unit) {
     val vm: CompeteViewModel = viewModel(factory = container.viewModelFactory)
     val state by vm.state.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val joining by vm.joining.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
     LaunchedEffect(message) { /* shown inline below */ }
 
@@ -49,7 +50,13 @@ fun CompeteScreen(container: AppContainer, onChallenge: (String) -> Unit) {
                             Text("${stringResource(R.string.starts)}: ${comp.startsAt.take(10)}   ${stringResource(R.string.ends)}: ${comp.endsAt.take(10)}", style = MaterialTheme.typography.bodySmall)
                             Text(stringResource(R.string.server_time_notice), style = MaterialTheme.typography.bodySmall, color = Gold)
                             Spacer(Modifier.height(10.dp))
-                            if (comp.status == "active") GoldButton(stringResource(R.string.join_competition), { vm.join() })
+                            if (comp.status == "active") {
+                                if (state.data?.joined == true) {
+                                    Text(stringResource(R.string.joined), color = Gold, style = MaterialTheme.typography.titleSmall)
+                                } else {
+                                    GoldButton(stringResource(R.string.join_competition), { vm.join() }, enabled = !joining)
+                                }
+                            }
                         }
                     }
                 }

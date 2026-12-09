@@ -28,6 +28,14 @@ export function makeAuthHooks(auth: AuthService) {
   async function requireAdmin(req: AuthedRequest) {
     await requireAuth(req);
     if (req.authUser?.role !== 'admin') throw forbidden('Administrator access required');
+    // Optional second gate: when ADMIN_EMAILS is configured, only those accounts
+    // may use admin operations, even if another account somehow holds the role.
+    // Read at call time so tests and deployments can change it without a restart.
+    const allowed = (process.env.ADMIN_EMAILS ?? '')
+      .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+    if (allowed.length && !allowed.includes((req.authUser?.email ?? '').toLowerCase())) {
+      throw forbidden('Administrator access required');
+    }
   }
 
   async function optionalAuth(req: AuthedRequest) {

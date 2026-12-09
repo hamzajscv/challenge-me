@@ -28,6 +28,31 @@ test('role escalation and admin endpoints are blocked for normal users', async (
   } finally { await h.close(); }
 });
 
+test('admin access can be restricted to an allowlisted account email', async () => {
+  const h = await makeHarness();
+  const previous = process.env.ADMIN_EMAILS;
+  try {
+    process.env.ADMIN_EMAILS = 'someone-else@test.local';
+    const denied = await h.app.inject({ method: 'GET', url: '/api/v1/admin/analytics', headers: bearer(h.adminToken) });
+    assert.equal(denied.statusCode, 403, denied.body);
+
+    process.env.ADMIN_EMAILS = 'admin@test.local';
+    const allowed = await h.app.inject({ method: 'GET', url: '/api/v1/admin/analytics', headers: bearer(h.adminToken) });
+    assert.equal(allowed.statusCode, 200, allowed.body);
+
+    process.env.ADMIN_EMAILS = 'ADMIN@TEST.LOCAL';
+    const caseInsensitive = await h.app.inject({ method: 'GET', url: '/api/v1/admin/analytics', headers: bearer(h.adminToken) });
+    assert.equal(caseInsensitive.statusCode, 200);
+
+    delete process.env.ADMIN_EMAILS;
+    const unrestricted = await h.app.inject({ method: 'GET', url: '/api/v1/admin/analytics', headers: bearer(h.adminToken) });
+    assert.equal(unrestricted.statusCode, 200);
+  } finally {
+    if (previous === undefined) delete process.env.ADMIN_EMAILS; else process.env.ADMIN_EMAILS = previous;
+    await h.close();
+  }
+});
+
 test('private media and private profile fields are protected; suspension blocks sessions', async () => {
   const h = await makeHarness();
   try {

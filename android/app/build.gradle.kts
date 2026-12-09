@@ -22,10 +22,16 @@ if (keystorePropertiesFile.exists()) {
 // silently ship pointing at a developer machine.
 val releaseApiBaseUrl: String = (project.findProperty("apiBaseUrl") as String?)
     ?: "https://api.challengeme.invalid/api/v1/"
-val admobAppId: String = (project.findProperty("admobAppId") as String?)
-    ?: "ca-app-pub-3940256099942544~3347511713" // Google official TEST app id
-val admobBannerUnitId: String = (project.findProperty("admobBannerUnitId") as String?)
-    ?: "ca-app-pub-3940256099942544/6300978111" // Google official TEST banner unit id
+// AdMob: TEST identifiers for debug builds, PRODUCTION identifiers for release.
+// Both remain overridable with -PadmobAppId / -PadmobBannerUnitId (e.g. for a staging build).
+val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testAdmobBannerUnitId = "ca-app-pub-3940256099942544/6300978111"
+val prodAdmobAppId = "ca-app-pub-4163960691016316~4691482954"
+val prodAdmobBannerUnitId = "ca-app-pub-4163960691016316/5575647224"
+val debugAdmobAppId: String = (project.findProperty("admobAppIdDebug") as String?) ?: testAdmobAppId
+val debugAdmobBannerUnitId: String = (project.findProperty("admobBannerUnitIdDebug") as String?) ?: testAdmobBannerUnitId
+val releaseAdmobAppId: String = (project.findProperty("admobAppId") as String?) ?: prodAdmobAppId
+val releaseAdmobBannerUnitId: String = (project.findProperty("admobBannerUnitId") as String?) ?: prodAdmobBannerUnitId
 
 android {
     namespace = "com.elvik.challengeme"
@@ -39,7 +45,6 @@ android {
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
-        manifestPlaceholders["admobAppId"] = admobAppId
     }
 
     signingConfigs {
@@ -63,12 +68,14 @@ android {
                 "String", "API_BASE_URL",
                 "\"${(project.findProperty("apiBaseUrlDebug") as String?) ?: "http://10.0.2.2:3000/api/v1/"}\""
             )
-            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$admobBannerUnitId\"")
+            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$debugAdmobBannerUnitId\"")
+            manifestPlaceholders["admobAppId"] = debugAdmobAppId
         }
         release {
             isMinifyEnabled = true
             buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
-            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$admobBannerUnitId\"")
+            buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$releaseAdmobBannerUnitId\"")
+            manifestPlaceholders["admobAppId"] = releaseAdmobAppId
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")

@@ -55,7 +55,18 @@ The default local database is an embedded Postgres-compatible engine (PGlite) st
 - Android: debug + signed release builds succeed; unit tests pass; login, Home, challenge detail, Categories and Leaderboard verified on the Android 37 emulator against the local backend.
 - Phase 2: registration network error fixed (debug/release API + network-config separation, localized friendly errors, non-blocking startup); persistent **top** AdMob banner integrated with UMP consent and verified loading a test ad on the emulator — see `docs/ADMOB.md`. Production AdMob IDs + public HTTPS backend are still owner-supplied.
 - Deliverable APK: `CHALLENGE-ME-1.0.0-release.apk` in the workspace root (signed with the local release keystore in `android/` — back it up, see `docs/APK_BUILD.md`).
-- Deployment, production HTTPS, physical-device testing: **NOT YET VERIFIED / BLOCKED** on owner cloud credentials.
+- Physical-device AdMob production testing: **BLOCKED** on owner AdMob sign-in (test ads verified on emulator).
+
+## Deployment (Phase 3)
+
+The API is deployed on **Neon Functions** with a public HTTPS URL and a Neon PostgreSQL database:
+
+- API: `https://br-late-meadow-bg3b26qb-api.compute.c-9.eu-central-1.aws.neon.tech`
+- `/health` and `/ready`: green (VERIFIED IN PRODUCTION)
+- Owner console: same URL + `/admin`
+- The Android release APK is built against this URL and VERIFIED ON DEVICE (emulator): registration, login and challenge discovery work against the deployed backend.
+
+See `docs/DEPLOYMENT.md` for the full deployment record and limitations (cold starts, ephemeral media storage, no push provider, AdMob test IDs).
 
 ## Key documentation
 

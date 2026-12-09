@@ -19,7 +19,7 @@ import { registerAdminRoutes } from './routes/admin.js';
 
 export interface BuiltApp { app: FastifyInstance; services: Services; db: Db }
 
-export async function buildApp(db: Db, options: { seed?: boolean } = {}): Promise<BuiltApp> {
+export async function buildApp(db: Db, options: { seed?: boolean; docsUi?: boolean; adminUi?: boolean } = {}): Promise<BuiltApp> {
   const app = Fastify({ logger: { level: config.isProduction ? 'info' : 'warn' }, trustProxy: true, bodyLimit: config.maxUploadBytes + 1024 * 1024 });
   const services = createServices(db);
   const hooks = makeAuthHooks(services.auth);
@@ -82,7 +82,11 @@ export async function buildApp(db: Db, options: { seed?: boolean } = {}): Promis
       security: [{ bearerAuth: [] }],
     },
   });
-  await app.register(swaggerUi, { routePrefix: '/docs', uiConfig: { docExpansion: 'list' } });
+  // Swagger UI ships static assets on disk; serverless runtimes (Neon Functions)
+  // bundle only code, so the UI is optional there while /docs/json stays available.
+  if (options.docsUi !== false) {
+    await app.register(swaggerUi, { routePrefix: '/docs', uiConfig: { docExpansion: 'list' } });
+  }
 
   app.setErrorHandler((error, req, reply) => {
     if (error instanceof AppError) {
@@ -127,10 +131,13 @@ export async function buildApp(db: Db, options: { seed?: boolean } = {}): Promis
   }, { prefix: '/api/v1' });
 
   // Owner web dashboard (separate from the Android client, protected by backend RBAC).
-  const adminDir = path.join(ROOT, 'public', 'admin');
-  app.get('/admin', async (_req, reply) => reply.type('text/html; charset=utf-8').send(fs.readFileSync(path.join(adminDir, 'index.html'))));
-  app.get('/admin/styles.css', async (_req, reply) => reply.type('text/css; charset=utf-8').send(fs.readFileSync(path.join(adminDir, 'styles.css'))));
-  app.get('/admin/app.js', async (_req, reply) => reply.type('application/javascript; charset=utf-8').send(fs.readFileSync(path.join(adminDir, 'app.js'))));
+  // Assets are embedded so this works on serverless runtimes too (see scripts/embed-admin-assets.mjs).
+  if (options.adminUi !== false) {
+    const { ADMIN_HTML, ADMIN_CSS, ADMIN_JS } = await import('./admin-assets.js');
+    app.get('/admin', async (_req, reply) => reply.type('text/html; charset=utf-8').send(ADMIN_HTML));
+    app.get('/admin/styles.css', async (_req, reply) => reply.type('text/css; charset=utf-8').send(ADMIN_CSS));
+    app.get('/admin/app.js', async (_req, reply) => reply.type('application/javascript; charset=utf-8').send(ADMIN_JS));
+  }
 
   if (options.seed) {
     const { seedAll } = await import('./seed/index.js');

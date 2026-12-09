@@ -1,35 +1,52 @@
-# Deployment status and guide
+# Deployment
 
-## Current status — BLOCKED on owner credentials
+## Current status
 
-**NOT DEPLOYED.** No public HTTPS backend, production database or cloud account was available in this environment. The Android debug build currently uses the emulator-only address `http://10.0.2.2:3000/api/v1/`. A local server was started and tested at `http://127.0.0.1:3000`, but that is not a production URL and must not ship as a production APK.
+| Item | Value | Status |
+|---|---|---|
+| Backend host | Neon Functions (serverless, long-running Node.js 24) | DEPLOYED |
+| Public HTTPS API | `https://br-late-meadow-bg3b26qb-api.compute.c-9.eu-central-1.aws.neon.tech` | VERIFIED IN PRODUCTION |
+| Database | Neon PostgreSQL 18.7 (Frankfurt, `challenge-me` project) | DEPLOYED, migrations verified (31 tables) |
+| Android release APK | Built with the URL above | VERIFIED ON DEVICE (emulator) |
 
-Nothing in this document should be read as a claim that a remote deployment, remote migration or production health check succeeded.
+`/health` reports `{"status":"ok","database":"postgres"}` and `/ready` reports `{"ready":true,"tableCount":31}` on the public URL.
 
-## What is ready for deployment
+## Architecture
 
-- Fastify server with `/health` and `/ready`; readiness checks the database and schema.
-- PostgreSQL driver (`DB_DRIVER=postgres`, `DATABASE_URL`) and one idempotent SQL migration.
-- Environment-based secrets; production refuses to start without `JWT_SECRET`.
-- CORS origins config, rate limiting, centralized errors and request logging without secret values.
-- OpenAPI documentation at `/docs`.
+- The Fastify API runs as a **Neon Function** (`backend/functions-src/api.js`) on the production branch, next to the database. The entry adapts Fetch requests to Fastify's `inject`, so every route, validator, auth hook and admin endpoint is reused unchanged.
+- `DATABASE_URL` is injected by Neon from the linked branch. Other secrets are function environment variables set at deploy time.
+- Owner console: `https://<function-url>/admin` (served from embedded assets, so it works without a filesystem).
 
-## Steps requiring an account (owner action)
+## Redeploying
 
-1. Create a PostgreSQL database on a host with a free tier that fits the workload (verify current storage/row/egress limits before choosing; do not assume unlimited). Copy the connection string.
-2. Create a Node host (container or PaaS) with a public HTTPS URL and set the environment variables from `docs/BACKEND_SETUP.md`:
-   `NODE_ENV=production`, `JWT_SECRET=<strong random>`, `DB_DRIVER=postgres`, `DATABASE_URL=<provided>`, `PUBLIC_BASE_URL=https://<your-host>`, `CORS_ORIGINS=https://<your-host>`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-3. Run `npm run build`, then `npm run migrate`, then `npm run seed` against the production database using the same `DATABASE_URL`. Confirm `GET /ready` returns `{"ready":true}` and `GET /health` reports `database: postgres`.
-4. Set `BuildConfig.API_BASE_URL` in `android/app/build.gradle.kts` to `https://<your-host>/api/v1/`, rebuild the release APK, and run an end-to-end check on a device over the public network.
-5. Configure backups on the database host and verify a restore.
+```powershell
+cd backend
+npm run build
+$env:NEON_API_KEY = "<Neon API key>"
+$env:PATH = "C:\Users\Administrator\Desktop\chalange\tools\node-v22.23.5-win-x64;$env:PATH"
+neon functions deploy api --src functions-src/api.js --runtime nodejs24 --wait `
+  --env "NODE_ENV=production" --env "DB_DRIVER=postgres" --env "JWT_SECRET=<secret>" `
+  --env "ADMIN_EMAIL=<owner email>" --env "ADMIN_PASSWORD=<owner password>" `
+  --env "ADMIN_DISPLAY_NAME=ELVIK Owner" --env "DATA_DIR=/tmp/challenge-me" `
+  --env "CORS_ORIGINS=*" --env "SEED_ON_START=false"
+```
 
-## Verification checklist (only after the above)
+The project is linked via `backend/.neon` (git-ignored). Production secrets live only in the owner's protected local file `%USERPROFILE%\.challenge-me\production.env` and in the function configuration - never in this repository.
 
-- [ ] Public HTTPS URL responds to `/health` and `/ready`
-- [ ] Migrations applied to the production database
-- [ ] Android production build contains no `localhost`, `127.0.0.1`, `10.0.2.2` or temporary IP
-- [ ] Login works against the public URL from a device
-- [ ] Admin console reachable and RBAC enforced
-- [ ] Real payment status workflow tested with owner-managed records
+## Android
 
-Until these boxes are checked, mark deployment as **NOT YET VERIFIED**.
+```powershell
+cd android
+$env:JAVA_HOME = 'C:\Users\Administrator\.jdks\jbr-21.0.11'
+.\gradlew.bat :app:assembleRelease "-PapiBaseUrl=https://br-late-meadow-bg3b26qb-api.compute.c-9.eu-central-1.aws.neon.tech/api/v1/"
+```
+
+The release build refuses non-HTTPS or local URLs. Debug builds default to the emulator backend `http://10.0.2.2:3000/api/v1/` (override with `-PapiBaseUrlDebug=http://<LAN-IP>:3000/api/v1/` for a physical device on the same Wi-Fi).
+
+## Known limitations of this deployment
+
+- **Cold starts:** the Neon function scales to zero; the first request after idle takes a few seconds. Render's free tier was rejected because it demanded card verification even for $0 instances; Koyeb requires a card and a paid plan for new accounts.
+- **Media storage is ephemeral:** uploaded files live on the function's local filesystem (`/tmp`). Durable media needs object storage (e.g. Neon Object Storage) - not yet configured.
+- **Push notifications:** no FCM provider is connected. In-app notifications work; push does not exist yet.
+- **AdMob:** production IDs are not configured (account not signed in); the app uses Google test IDs.
+- OpenAPI UI (`/docs`) is not served in production (serverless bundle has no Swagger UI assets); the API itself is fully documented in `docs/API.md`.
